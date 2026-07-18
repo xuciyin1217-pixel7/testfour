@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九宮格拼圖遊戲</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background-color: #fafafa;
+      margin: 0;
+      font-family: sans-serif;
+    }
+    .board {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      background-color: #ccc;
+      border: 4px solid #333;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .tile {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      background-image: url('https://picsum.photos/300/300?random=5');
+      background-size: 300px 300px; /* 鎖定背景尺寸與畫板相同 */
+      border: 1px solid white;
+      box-sizing: border-box;
+      cursor: pointer;
+      /* 讓位置改變時有滑動動畫 */
+      transition: top 0.2s ease, left 0.2s ease; 
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #333;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>九宮格拼圖</h2>
+  <div class="board" id="board"></div>
+  <button onclick="shuffleBoard()">重新洗牌</button>
+
+  <script>
+    const board = document.getElementById('board');
+    const TILE_SIZE = 100;
+    
+    // 陣列紀錄目前的排序狀態，0~7 是有圖片的方塊，8 代表空格
+    // 正確順序：[0, 1, 2, 3, 4, 5, 6, 7, 8]
+    let tiles = []; 
+
+    // 初始化遊戲
+    function init() {
+      board.innerHTML = '';
+      tiles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      
+      // 只產生 0~7 的實體 DOM 元素，8 留空
+      for (let i = 0; i < 8; i++) {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.id = `tile-${i}`;
+        
+        // 設定每塊拼圖要顯示的圖片部位 (背景座標)
+        const bgCol = i % 3;
+        const bgRow = Math.floor(i / 3);
+        tile.style.backgroundPosition = `-${bgCol * TILE_SIZE}px -${bgRow * TILE_SIZE}px`;
+        
+        // 點擊事件
+        tile.addEventListener('click', () => moveTile(i));
+        board.appendChild(tile);
+      }
+      render();
+    }
+
+    // 依據陣列狀態渲染畫面位置
+    function render() {
+      for (let i = 0; i < 8; i++) {
+        const tileDom = document.getElementById(`tile-${i}`);
+        // 尋找這個編號的方塊目前在陣列的哪個位置 (index)
+        const currentIndex = tiles.indexOf(i); 
+        
+        // 計算該位置對應的 X, Y 座標
+        const col = currentIndex % 3;
+        const row = Math.floor(currentIndex / 3);
+        
+        tileDom.style.left = `${col * TILE_SIZE}px`;
+        tileDom.style.top = `${row * TILE_SIZE}px`;
+      }
+      checkWin();
+    }
+
+    // 移動方塊邏輯
+    function moveTile(tileNumber) {
+      const tileIndex = tiles.indexOf(tileNumber); // 點擊方塊的當前位置
+      const emptyIndex = tiles.indexOf(8);         // 空格的當前位置
+
+      const tileCol = tileIndex % 3;
+      const tileRow = Math.floor(tileIndex / 3);
+      const emptyCol = emptyIndex % 3;
+      const emptyRow = Math.floor(emptyIndex / 3);
+
+      // 檢查是否相鄰 (X軸相差1或Y軸相差1，且不是斜角)
+      const isAdjacent = (Math.abs(tileCol - emptyCol) + Math.abs(tileRow - emptyRow)) === 1;
+
+      if (isAdjacent) {
+        // 在陣列中交換位置
+        [tiles[tileIndex], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[tileIndex]];
+        render(); // 重新渲染觸發動畫
+      }
+    }
+
+    // 洗牌邏輯 (為了確保拼圖有解，我們透過模擬點擊合法移動來打亂)
+    function shuffleBoard() {
+      for (let i = 0; i < 150; i++) {
+        const emptyIndex = tiles.indexOf(8);
+        const validMoves = [];
+        
+        // 找出目前空格四周可以移動的方塊索引
+        if (emptyIndex % 3 > 0) validMoves.push(emptyIndex - 1); // 左
+        if (emptyIndex % 3 < 2) validMoves.push(emptyIndex + 1); // 右
+        if (Math.floor(emptyIndex / 3) > 0) validMoves.push(emptyIndex - 3); // 上
+        if (Math.floor(emptyIndex / 3) < 2) validMoves.push(emptyIndex + 3); // 下
+
+        // 隨機選一個合法的方塊與空格交換
+        const randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+        [tiles[emptyIndex], tiles[randomMove]] = [tiles[randomMove], tiles[emptyIndex]];
+      }
+      render();
+    }
+
+    // 檢查是否勝利
+    function checkWin() {
+      const isWin = tiles.every((val, index) => val === index);
+      if (isWin) {
+        // 延遲一點點讓最後一塊滑動動畫跑完
+        setTimeout(() => alert("恭喜過關！"), 300);
+      }
+    }
+
+    // 啟動並預先洗牌
+    init();
+    shuffleBoard();
+  </script>
+
+</body>
+</html>
